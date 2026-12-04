@@ -8,6 +8,7 @@
 // from the mutating helpers, which change the tree they are given in place.
 
 import { getBlock, getKit, kitOf, paletteItem, typesForRoles } from "tess_edit/core/registry"
+import { normalizeResponsive } from "tess_edit/core/responsive"
 
 export const VERSION = 1
 
@@ -214,6 +215,7 @@ export function normalize(input, { kit } = {}) {
     node.attributes ||= {}
     node.data ||= {}
     node.children ||= []
+    normalizeResponsive(node, own)
   })
   doc.version ||= VERSION
   return doc

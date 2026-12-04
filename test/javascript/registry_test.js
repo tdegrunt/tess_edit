@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { accepted, createDocument, createFromPalette, insert, itemType, normalize } from "tess_edit/core/document"
-import { categories, extendBlock, fieldType, getBlock, getKit, inlinePart, inlineParts, isContainer, kitOf, paletteItems, registerBlock, registerCategory, registerFieldType, registerKit } from "tess_edit/core/registry"
+import { categories, extendBlock, fieldType, fieldsFor, getBlock, getKit, inlinePart, inlineParts, isContainer, kitOf, paletteItems, registerBlock, registerCategory, registerFieldType, registerKit } from "tess_edit/core/registry"
 import { renderPage } from "./page_kit.js"
 
 registerCategory({ key: "shop", label: "Shop", order: 40 })
@@ -114,4 +114,35 @@ test("a kit's aliases are its root's earlier types: a document with one is the k
   assert.equal(kitOf({ type: "email" }), undefined)
   assert.deepEqual(getKit("poster").aliases, [])
   assert.equal(normalize({ type: "sheet", children: [] }).type, "page")
+})
+
+const noop = { canvas: async () => ({ html: "", errors: [] }), outputs: async () => ({ outputs: {}, errors: [] }) }
+const breakpoints = [
+  { key: "desktop", icon: "desktop", title: "Desktop" },
+  { key: "tablet", icon: "tablet", title: "Tablet", width: "768px", max: 1023 }
+]
+
+test("a kit's breakpoints are its devices", () => {
+  const kit = registerKit({ key: "bp-kit", name: "Breakpoint kit", root: "bp-kit", breakpoints, ...noop })
+  assert.equal(kit.devices, breakpoints)
+  assert.equal(kit.devices[1], breakpoints[1])
+  assert.equal(kit.breakpoints, breakpoints)
+})
+
+test("a kit with both breakpoints and devices is refused", () => {
+  assert.throws(() => registerKit({ key: "both", name: "Both", root: "both", breakpoints, devices: breakpoints, ...noop }), /Kit both has breakpoints, which are its devices: give one/)
+})
+
+test("Hidden is in Inspect only in a kit with breakpoints, not on its root or Content", () => {
+  const kit = getKit("bp-kit")
+  registerBlock({ type: "bp-kit", name: "Breakpoint kit", kits: ["bp-kit"], accepts: ["content"], fields: [{ title: "Page", fields: [] }], render: { "bp-kit": () => "" } })
+  registerBlock({ type: "content", name: "Content", kits: ["bp-kit"], roles: ["content"], fields: [], render: { "bp-kit": () => "" } })
+  const titles = (type, from) => fieldsFor(getBlock(type), from).map((group) => group.title)
+  assert.deepEqual(titles("bp-kit", kit), ["Page"])
+  assert.deepEqual(titles("content", kit), [])
+  assert.deepEqual(titles("product", kit), ["Product", "Visibility"])
+  const visibility = fieldsFor(getBlock("product"), kit).at(-1)
+  assert.deepEqual(visibility.fields, [{ key: "attributes.hidden", label: "Hidden", type: "toggle", responsive: true, hint: "Not shown at this width and narrower" }])
+  assert.deepEqual(titles("product", getKit("page")), ["Product"])
+  assert.deepEqual(titles("product", undefined), ["Product"])
 })

@@ -59,17 +59,32 @@
 //                                      // loaded as the kit's root
 //     starter: () => doc,              // optional: the sample document
 //     devices: [{ key, icon, title, width }],  // optional: canvas widths in the top bar
+//     breakpoints: [{ key, icon, title, width, max }],
+//                                      // optional, instead of devices (which they become): the
+//                                      // widths the document is designed for, widest first, the
+//                                      // first being the base. Fields with `responsive: true` get
+//                                      // a value per breakpoint (core/responsive.js) and every
+//                                      // block but the root and Content a Hidden field (fieldsFor)
+//     startsAt: { "attributes.columns": { phone: "1" } },
+//                                      // optional, with breakpoints: where a responsive field starts
+//                                      // again, the value it has at that breakpoint unless it has its
+//                                      // own there, instead of the wider one's; narrower ones take it
+//                                      // from there (core/responsive.js)
 //     previewTitle: "…",               // the Preview button's title
-//     canvas: async (doc, { editor, compileUrl, signal, options, element, panel }) => ({ html, errors }),
+//     canvas: async (doc, { editor, compileUrl, signal, options, element, panel, device }) => ({ html, errors }),
 //                                      // the canvas's HTML, with the tess-<id> and tessph-<id>
 //                                      // classes when editor is true; null when aborted.
 //                                      // options are the editor's (data-tess-edit-options-value),
 //                                      // element its element, for a kit that reads its page;
 //                                      // a link with data-tess-open opens in a new tab
 //                                      // panel is the key of the kit's panel that is open, or null
-//     outputs: async (doc, { compileUrl, signal, options, element }) => ({ outputs: { html: "…" }, errors }),
+//                                      // device is the key of the device (breakpoint) the canvas
+//                                      // shows, or null; it's rendered again when that changes
+//     outputs: async (doc, { compileUrl, signal, options, element, device }) => ({ outputs: { html: "…" }, errors }),
 //                                      // what the editor stores besides the JSON (the inputs,
-//                                      // the change event and the Code dialog); null when aborted
+//                                      // the change event and the Code dialog); null when aborted.
+//                                      // What it stores mustn't depend on device: outputs aren't
+//                                      // made again when the device changes
 //     palette: ["text", "heading"],    // optional: the order of the Blocks panel's tiles,
 //                                      // by key; tiles it leaves out follow in registration order
 //     blocks: false,                   // optional: a kit of its root alone, such as a text
@@ -98,7 +113,9 @@
 // gem replaced it.
 
 import { builtinBlocks, builtinCategories } from "tess_edit/blocks/builtin"
+import { HIDDEN } from "tess_edit/blocks/fields"
 import { t } from "tess_edit/core/i18n"
+import { breakpointsOf } from "tess_edit/core/responsive"
 
 const definitions = new Map()
 const categoryList = new Map()
@@ -110,11 +127,12 @@ const fieldTypeList = new Map()
 export const KIT_ERRORS = "The %{name} could not be rendered"
 
 export function registerKit(kit) {
-  const { key, name, root, canvas, outputs } = kit || {}
+  const { key, name, root, canvas, outputs, breakpoints } = kit || {}
   if (!key || !name) throw new Error("A kit needs a key and a name")
   if (!root) throw new Error(`Kit ${key} needs a root block type`)
   if (typeof canvas !== "function" || typeof outputs !== "function") throw new Error(`Kit ${key} needs canvas(doc, options) and outputs(doc, options)`)
-  kitList.set(key, { devices: null, notes: {}, errors: KIT_ERRORS, aliases: [], panels: [], ...kit })
+  if (breakpoints?.length && kit.devices) throw new Error(`Kit ${key} has breakpoints, which are its devices: give one`)
+  kitList.set(key, { devices: null, notes: {}, errors: KIT_ERRORS, aliases: [], panels: [], startsAt: {}, ...kit, ...(breakpoints?.length ? { devices: breakpoints } : {}) })
   return kitList.get(key)
 }
 
@@ -255,6 +273,14 @@ function addGroup(groups, { before, ...group }) {
   }
   const index = groups.findIndex((existing) => existing.title === before)
   return index < 0 ? [...groups, group] : [...groups.slice(0, index), group, ...groups.slice(index)]
+}
+
+// The groups of fields Inspect shows for a block: its own, and in a kit with
+// breakpoints Visibility, but for the kit's root and Content
+export function fieldsFor(block, kit) {
+  const groups = block?.fields || []
+  if (!breakpointsOf(kit).length || !block || block.type === kit.root || block.type === "content") return groups
+  return [...groups, { title: "Visibility", fields: [HIDDEN] }]
 }
 
 export function getBlock(type) {

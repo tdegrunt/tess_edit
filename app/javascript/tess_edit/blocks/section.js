@@ -27,8 +27,8 @@ export default {
       fields: [
         background,
         imageField("attributes.background-url", "Background image", "data.background"),
-        { key: "attributes.direction", label: "Column order", type: "segmented", options: [{ value: "ltr", label: "Left to right" }, { value: "rtl", label: "Right to left" }] },
-        { key: "attributes.text-align", label: "Align", type: "segmented", options: ALIGN },
+        { key: "attributes.direction", label: "Column order", type: "segmented", options: [{ value: "ltr", label: "Left to right" }, { value: "rtl", label: "Right to left" }], responsive: true },
+        { key: "attributes.text-align", label: "Align", type: "segmented", options: ALIGN, responsive: true },
         padding
       ]
     },

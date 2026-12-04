@@ -12,8 +12,8 @@ export default {
     {
       title: "Column",
       fields: [
-        { key: "attributes.width", label: "Width", type: "text", placeholder: "Auto", hint: "In px or %, e.g. 50%." },
-        { key: "attributes.vertical-align", label: "Vertical align", type: "segmented", options: VERTICAL_ALIGN },
+        { key: "attributes.width", label: "Width", type: "text", placeholder: "Auto", hint: "In px or %, e.g. 50%.", responsive: true },
+        { key: "attributes.vertical-align", label: "Vertical align", type: "segmented", options: VERTICAL_ALIGN, responsive: true },
         background,
         padding
       ]

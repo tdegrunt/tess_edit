@@ -43,16 +43,19 @@ export function fontOptions(fonts, value, placeholder = "Default") {
   return [{ value: "", label: placeholder }, ...options, ...other]
 }
 
-export const padding = { key: "attributes.padding", label: "Padding", type: "spacing" }
-export const align = { key: "attributes.align", label: "Align", type: "segmented", options: ALIGN }
+// A field with `responsive: true` can have a value per breakpoint in a kit that has them
+export const padding = { key: "attributes.padding", label: "Padding", type: "spacing", responsive: true }
+export const align = { key: "attributes.align", label: "Align", type: "segmented", options: ALIGN, responsive: true }
+// What a kit with breakpoints adds to every block but its root and Content (fieldsFor)
+export const HIDDEN = { key: "attributes.hidden", label: "Hidden", type: "toggle", responsive: true, hint: "Not shown at this width and narrower" }
 export const background = { key: "attributes.background-color", label: "Background", type: "color" }
 
 export const typography = (extra = []) => ({
   title: "Typography",
   fields: [
     { key: "attributes.font-family", label: "Font family", type: "font", placeholder: "Inherit" },
-    { key: "attributes.font-size", label: "Font size", type: "size", placeholder: "13px" },
-    { key: "attributes.line-height", label: "Line height", type: "text", placeholder: "1" },
+    { key: "attributes.font-size", label: "Font size", type: "size", placeholder: "13px", responsive: true },
+    { key: "attributes.line-height", label: "Line height", type: "text", placeholder: "1", responsive: true },
     { key: "attributes.letter-spacing", label: "Letter spacing", type: "size" },
     { key: "attributes.font-weight", label: "Font weight", type: "select", options: ["", "300", "400", "500", "600", "700", "800"] },
     { key: "attributes.color", label: "Text color", type: "color" },

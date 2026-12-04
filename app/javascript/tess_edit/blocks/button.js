@@ -19,7 +19,7 @@ export default {
         { key: "attributes.href", label: "Link", type: "text", liquid: true },
         { key: "attributes.target", label: "Open in", type: "segmented", options: [{ value: "_blank", label: "New tab" }, { value: "_self", label: "Same tab" }] },
         { key: "attributes.background-color", label: "Button color", type: "color" },
-        { key: "attributes.width", label: "Width", type: "size", placeholder: "Auto" },
+        { key: "attributes.width", label: "Width", type: "size", placeholder: "Auto", responsive: true },
         align,
         { key: "attributes.inner-padding", label: "Inner padding", type: "spacing" },
         padding

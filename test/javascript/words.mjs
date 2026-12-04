@@ -30,6 +30,7 @@ function definitionWords() {
   kits().forEach((kit) => {
     add(kit.name, kit.previewTitle, kit.errors, ...Object.values(kit.notes || {}))
     kit.devices?.forEach((device) => add(device.title))
+    kit.breakpoints?.forEach((breakpoint) => add(breakpoint.title))
   })
   add(KIT_ERRORS)
   return words

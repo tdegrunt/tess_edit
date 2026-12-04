@@ -17,7 +17,7 @@ export default {
         { ...IMAGE_FIELD, label: "Image", type: "image", liquid: true },
         { key: "attributes.alt", label: "Alt text", type: "text", liquid: true },
         { key: "attributes.href", label: "Link", type: "text", liquid: true },
-        { key: "attributes.width", label: "Width", type: "size", placeholder: "Full" },
+        { key: "attributes.width", label: "Width", type: "size", placeholder: "Full", responsive: true },
         { key: "attributes.height", label: "Height", type: "size", placeholder: "Auto" },
         align,
         padding
