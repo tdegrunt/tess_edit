@@ -20,11 +20,13 @@ export function clone(value) {
   return JSON.parse(JSON.stringify(value))
 }
 
-// Builds a node of `type` with the block's defaults; `overrides` are merged in.
-export function createNode(type, overrides = {}) {
+// Builds a node of `type` with the block's defaults, in a kit those it has
+// there (extendBlock's defaults); `overrides` are merged in.
+export function createNode(type, overrides = {}, kit = null) {
   const definition = getBlock(type)
   if (!definition) throw new Error(`Unknown block type: ${type}`)
-  const defaults = definition.defaults ? definition.defaults() : {}
+  const own = definition.defaults ? definition.defaults() : {}
+  const defaults = definition.kitDefaults?.[kit] ? definition.kitDefaults[kit](own) : own
   return {
     id: uid(),
     type,
@@ -236,11 +238,12 @@ export function withContent(layout, nodes) {
   return doc
 }
 
-// The node (or small tree) a Blocks panel tile creates.
-export function createFromPalette(key) {
+// The node (or small tree) a Blocks panel tile creates, in a kit with the
+// blocks' defaults there.
+export function createFromPalette(key, kit = null) {
   const item = paletteItem(key)
   if (!item) throw new Error(`Unknown palette item: ${key}`)
-  return item.create({ createNode })
+  return item.create({ createNode: (type, overrides) => createNode(type, overrides, kit) })
 }
 
 // The block type of the node a tile creates, used to check where it may go.

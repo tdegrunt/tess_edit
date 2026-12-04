@@ -110,8 +110,8 @@
 //   extendBlock("text", { kits: ["note"], render: { note: (node, ctx) => "<div>…</div>" } })
 //
 // which adds the kits and render hooks (and any fields, to its groups or in
-// groups of their own) to the block as it is registered, also when another
-// gem replaced it.
+// groups of their own, and defaults of the kit's) to the block as it is
+// registered, also when another gem replaced it.
 
 import { builtinBlocks, builtinCategories } from "tess_edit/blocks/builtin"
 import { HIDDEN } from "tess_edit/blocks/fields"
@@ -254,8 +254,11 @@ export function fieldType(type) {
 // Adds kits, roles, render hooks and field groups to a registered block. A
 // group with the title of one it has adds its fields to that one; a new group
 // goes last, or before the group its `before` names. Roles let it go where
-// another kit's blocks take it.
-export function extendBlock(type, { kits = [], roles = [], render = {}, fields = [] } = {}) {
+// another kit's blocks take it. `defaults` gives it other defaults in a kit,
+// from the block's own, which its tiles create it with there:
+//
+//   extendBlock("button", { defaults: { site: ({ attributes: { color, ...attributes }, data }) => ({ attributes, data }) } })
+export function extendBlock(type, { kits = [], roles = [], render = {}, fields = [], defaults = {} } = {}) {
   const definition = definitions.get(type)
   if (!definition) throw new Error(`No block ${type} to extend`)
   definitions.set(type, {
@@ -263,7 +266,8 @@ export function extendBlock(type, { kits = [], roles = [], render = {}, fields =
     kits: [...new Set([...definition.kits, ...kits])],
     roles: [...new Set([...definition.roles, ...roles])],
     render: { ...definition.render, ...render },
-    fields: fields.reduce(addGroup, definition.fields || [])
+    fields: fields.reduce(addGroup, definition.fields || []),
+    kitDefaults: { ...definition.kitDefaults, ...defaults }
   })
   return definitions.get(type)
 }

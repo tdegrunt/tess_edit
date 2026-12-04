@@ -1281,7 +1281,7 @@ export default class extends Controller {
     if (drag.kind === "source") {
       this.insertFromSource(drag.source, drag.item, { parentId, index, at })
     } else if (drag.kind === "new") {
-      const node = placed(createFromPalette(drag.key), at)
+      const node = placed(createFromPalette(drag.key, this.kit.key), at)
       this.commit((doc) => insert(doc, parentId, index, node))
       this.select(node.id)
     } else {
@@ -1314,7 +1314,7 @@ export default class extends Controller {
 
   insertAt(key, parentId, index) {
     if (!this.canFill(parentId)) return
-    const node = createFromPalette(key)
+    const node = createFromPalette(key, this.kit.key)
     this.commit((doc) => insert(doc, parentId, index, node))
     this.select(node.id)
     this.isOpen("layers") && this.tree.render()

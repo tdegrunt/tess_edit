@@ -57,6 +57,26 @@ test("extendBlock adds fields to a group with the same title, and puts a new gro
   assert.equal("before" in badge.fields[0], false)
 })
 
+test("extendBlock gives a block other defaults in a kit: its tiles create it with them there, elsewhere as before", () => {
+  registerBlock({
+    type: "chip",
+    name: "Chip",
+    category: "content",
+    roles: ["content"],
+    kits: ["memo"],
+    defaults: () => ({ attributes: { color: "#2563eb", padding: "4px" }, data: { label: "Chip" } }),
+    palette: [{ key: "chip", label: "Chip", create: ({ createNode }) => createNode("chip", { data: { label: "New" } }) }],
+    render: { memo: () => "chip" }
+  })
+  extendBlock("chip", { kits: ["note"], render: { note: () => "chip" }, defaults: { note: ({ attributes: { color, ...attributes }, data }) => ({ attributes, data }) } })
+  assert.deepEqual(createFromPalette("chip", "note").attributes, { padding: "4px" })
+  assert.equal(createFromPalette("chip", "note").data.label, "New")
+  assert.deepEqual(createNode("chip", {}, "note").attributes, { padding: "4px" })
+  assert.deepEqual(createFromPalette("chip", "memo").attributes, { color: "#2563eb", padding: "4px" })
+  assert.deepEqual(createFromPalette("chip").attributes, { color: "#2563eb", padding: "4px" })
+  assert.deepEqual(createNode("chip").attributes, { color: "#2563eb", padding: "4px" })
+})
+
 test("a kit's output comes from the hooks it added", async () => {
   const doc = getKit("note").starter()
   doc.children.push(createNode("condition", { data: { expression: "vip" }, children: [createNode("divider")] }))
