@@ -1,10 +1,11 @@
 // Images to choose from, kept by the host app. The editor's mediaUrl answers:
 //
-//   GET                                → { images: [{ id, url, name }] }
-//   POST multipart/form-data, "file"   → { id, url, name }, or { errors: [...] }
+//   GET                                → { images: [{ id, url, name, folder }] }
+//   POST multipart/form-data, "file"   → { id, url, name, folder }, or { errors: [...] }
 //
 // `id` is the host's own reference to the image, `url` is where the document
-// loads it from. An image field (type "image") stores both: the URL in its
+// loads it from, `folder` (optional) the folder it's in, such as
+// "Logos/Clubs", which the picker groups the images by. An image field (type "image") stores both: the URL in its
 // key, the id and where the image comes from in its `image` and `source` keys.
 
 import { getValue } from "tess_edit/core/document"
@@ -31,6 +32,20 @@ export async function uploadMedia(url, file) {
   body.append("file", file)
   const response = await fetch(url, { method: "POST", headers: { Accept: "application/json", ...csrfHeaders() }, body, credentials: "same-origin" })
   return json(response, t("The upload"))
+}
+
+// The images by folder, for the picker: those without one first, as they
+// came, then each folder's, by the folder's name:
+//   [{ folder: null, images }, { folder: "Logos", images }, …]
+export function imagesByFolder(images) {
+  const groups = new Map()
+  for (const image of images) {
+    const folder = image.folder || null
+    if (!groups.has(folder)) groups.set(folder, [])
+    groups.get(folder).push(image)
+  }
+  const named = [...groups.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b))
+  return [...(groups.has(null) ? [null] : []), ...named].map((folder) => ({ folder, images: groups.get(folder) }))
 }
 
 // The Image block's image field

@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createNode, createFromPalette } from "tess_edit/core/document"
-import { imageField, imageFields, imageSource } from "tess_edit/core/media"
+import { imageField, imageFields, imageSource, imagesByFolder } from "tess_edit/core/media"
 import { getBlock } from "tess_edit/core/registry"
 
 const withMedia = { media: { enabled: true } }
@@ -39,4 +39,27 @@ test("the Image block and sections have an image field", () => {
   assert.deepEqual(keys("image"), [["attributes.src", "data.image"]])
   assert.deepEqual(keys("section"), [["attributes.background-url", "data.background"]])
   assert.deepEqual(keys("text"), [])
+})
+
+test("the picker groups the images by their folder, those without one first", () => {
+  const images = [
+    { id: "1", name: "Hero", folder: "Photos" },
+    { id: "2", name: "Sample" },
+    { id: "3", name: "Club", folder: "Logos/Clubs" },
+    { id: "4", name: "Logo", folder: "Logos" },
+    { id: "5", name: "Team", folder: "Photos" }
+  ]
+  assert.deepEqual(
+    imagesByFolder(images).map(({ folder, images }) => [folder, images.map((image) => image.id)]),
+    [
+      [null, ["2"]],
+      ["Logos", ["4"]],
+      ["Logos/Clubs", ["3"]],
+      ["Photos", ["1", "5"]]
+    ]
+  )
+  assert.deepEqual(
+    imagesByFolder([{ id: "a" }, { id: "b" }]).map(({ folder }) => folder),
+    [null]
+  )
 })

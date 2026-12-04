@@ -36,6 +36,17 @@ class MediaTest < ApplicationSystemTestCase
     assert_no_selector "[data-tess-edit-panel='inspect'] input[type='text'][value*='Welcome']"
   end
 
+  test "the images are grouped by their folder, those without one first" do
+    click_on "Uploaded"
+
+    assert_selector "[data-tess-edit-panel='inspect'] select > option", text: "Sample"
+    assert_selector "[data-tess-edit-panel='inspect'] select optgroup[label='Logos'] > option", text: "Logo"
+    setting("Image").select("Logo")
+
+    within_canvas { assert_selector "img[src*='text=Logo']" }
+    eventually { assert_equal "logo", image_node.dig("data", "image") }
+  end
+
   test "an uploaded image is taken out again by No image, and ⌘Z puts it back from the select" do
     click_on "Uploaded"
     setting("Image").select("Sample")

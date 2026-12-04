@@ -257,8 +257,8 @@ By default images are URLs. To let people choose from your app's images and uplo
 
 The endpoint answers two requests, both as JSON:
 
-- `GET`: the images to choose from, `{"images": [{"id": "…", "url": "https://…", "name": "logo.png"}]}`
-- `POST` (multipart, the file in `file`, with the page's CSRF token): the uploaded image, `{"id": "…", "url": "…", "name": "…"}`, or `{"errors": ["…"]}` with an error status
+- `GET`: the images to choose from, `{"images": [{"id": "…", "url": "https://…", "name": "logo.png", "folder": "Logos"}]}`. `folder` is optional: the picker groups the images by it, those without one first, then each folder's by its name (`"Logos/Clubs"` is a folder of its own, after `"Logos"`)
+- `POST` (multipart, the file in `file`, with the page's CSRF token): the uploaded image, `{"id": "…", "url": "…", "name": "…", "folder": "…"}`, or `{"errors": ["…"]}` with an error status
 
 A block stores the image's `url` in the attribute (`src`, `background-url`) and its `id` next to it in `data`: `data.image` for the Image block, `data.background` for backgrounds. How images are stored and who may upload them is up to your app; the dummy app's `MediaController` is a minimal example (`/?media=1`).
 
@@ -530,7 +530,7 @@ cd test/dummy && bin/dev
 
 `/?lock=1` opens a locked layout (`test/dummy/config/demo_layout.json`) with only its Content block and title open.
 
-`/?media=1` gives the editor the demo's image endpoint (`MediaController`), so images can be chosen from a list, uploaded, or dragged onto the canvas from the desktop; uploads go to `test/dummy/tmp/media`. Without it, images are URLs only.
+`/?media=1` gives the editor the demo's image endpoint (`MediaController`, with one image in a folder), so images can be chosen from a list, uploaded, or dragged onto the canvas from the desktop; uploads go to `test/dummy/tmp/media`. Without it, images are URLs only.
 
 `/?variables=1` gives the editor the demo's variables (`VariablesController`), an order's, to try the suggestions.
 

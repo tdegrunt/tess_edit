@@ -22,7 +22,7 @@
 
 import { formatColor, parseColor } from "tess_edit/core/color"
 import { t } from "tess_edit/core/i18n"
-import { imageSource } from "tess_edit/core/media"
+import { imageSource, imagesByFolder } from "tess_edit/core/media"
 import { fieldType, fieldsFor, getBlock, label } from "tess_edit/core/registry"
 import { ALIGN, fontOptions } from "tess_edit/blocks/fields"
 import { find, getValue } from "tess_edit/core/document"
@@ -541,7 +541,11 @@ export class Inspector {
         }
       },
       h("option", { value: "" }, t(value ? "No image" : images.length ? "Choose an image" : "No images yet")),
-      images.map((image) => h("option", { value: image.id, selected: image.id === value }, image.name))
+      // In their folders, when the host gives them one
+      imagesByFolder(images).flatMap(({ folder, images: inFolder }) => {
+        const options = inFolder.map((image) => h("option", { value: image.id, selected: image.id === value }, image.name))
+        return folder ? h("optgroup", { label: folder }, options) : options
+      })
     )
     return h(
       "div",

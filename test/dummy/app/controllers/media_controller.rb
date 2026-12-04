@@ -3,9 +3,11 @@
 # with Active Storage.
 class MediaController < ApplicationController
   SAMPLE = {id: "sample", url: "https://placehold.co/600x300/fde68a/92400e.png?text=Sample", name: "Sample"}.freeze
+  # In a folder, which the picker groups it by
+  LOGO = {id: "logo", url: "https://placehold.co/300x100/dbeafe/1e3a8a.png?text=Logo", name: "Logo", folder: "Logos"}.freeze
 
   def index
-    render json: {images: [SAMPLE] + directory.glob("*").sort.map { |path| image(path.basename.to_s) }}
+    render json: {images: [SAMPLE, LOGO] + directory.glob("*").sort.map { |path| image(path.basename.to_s) }}
   end
 
   def create
