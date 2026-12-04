@@ -604,13 +604,15 @@ export class Inspector {
 
   // A color: its swatch, its value as text (any CSS color, or Liquid), and
   // its opacity, 0% transparent (core/color.js). A value the slider can't
-  // read, such as a color's name or Liquid, leaves it off.
+  // read, such as a color's name or Liquid, leaves it off. The host's colors
+  // (options.colors) are buttons under it that set their value.
   color(value, set) {
     let color = parseColor(value)
     const change = (next) => {
       text.value = next
       set(next)
       show()
+      mark()
     }
     const text = h("input", {
       type: "text", class: `${INPUT} font-mono text-xs`, value, placeholder: t("Default"), oninput: (event) => {
@@ -618,6 +620,7 @@ export class Inspector {
         color = parseColor(event.target.value)
         if (color) swatch.value = color.hex
         show(event.target.value)
+        mark()
       }
     })
     const swatch = h("input", {
@@ -644,8 +647,20 @@ export class Inspector {
       opacity.value = String(Math.round((color?.alpha ?? 1) * 100))
       percent.textContent = `${opacity.value}%`
     }
+    const buttons = (this.editor.options?.colors || []).map((entry) => h("button", {
+      type: "button", title: entry.name, "aria-label": entry.name, "aria-pressed": "false",
+      class: "h-5 w-5 rounded-full border border-gray-300 dark:border-gray-600 aria-pressed:ring-2 aria-pressed:ring-blue-600 aria-pressed:ring-offset-1",
+      style: `background:${entry.preview || entry.value}`,
+      onclick: () => {
+        color = parseColor(entry.value)
+        if (color) swatch.value = color.hex
+        change(entry.value)
+      }
+    }))
+    const mark = () => buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(text.value === this.editor.options.colors[index].value)))
     show(value || "")
-    return h("span", { class: "block space-y-1.5" }, h("span", { class: "flex items-center gap-1.5" }, swatch, text), h("span", { class: "flex items-center gap-2", title: t("Opacity") }, opacity, percent))
+    mark()
+    return h("span", { class: "block space-y-1.5" }, h("span", { class: "flex items-center gap-1.5" }, swatch, text), buttons.length ? h("span", { class: "flex flex-wrap gap-1.5" }, buttons) : null, h("span", { class: "flex items-center gap-2", title: t("Opacity") }, opacity, percent))
   }
 
   spacing(value, set) {

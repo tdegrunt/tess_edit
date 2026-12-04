@@ -31,6 +31,7 @@
     <% if params[:values].present? %>data-tess-edit-values-value="<%= {"customer.first_name" => "Ada", "order.number" => "1042"}.to_json %>"<% end %>
     <% if params[:snippets].present? %>data-tess-edit-options-value="<%= {snippetsUrl: snippets_path(kit: kit)}.to_json %>"<% end %>
     <% if kit == "memo" %>data-tess-edit-options-value="<%= {from: "Ada"}.to_json %>"<% end %>
+    <% if kit == "site" %>data-tess-edit-options-value="<%= {colors: [{name: "Primary", value: "var(--site-primary)", preview: "#32CC99"}, {name: "Dark", value: "var(--site-dark)", preview: "#1f2937"}]}.to_json %>"<% end %>
     <% if params[:blocks].present? %>data-tess-edit-blocks-value="<%= params[:blocks].split(",").to_json %>"<% end %>
     <% if locked %>
       data-tess-edit-document-value="<%= Rails.root.join("config/demo_layout.json").read %>"

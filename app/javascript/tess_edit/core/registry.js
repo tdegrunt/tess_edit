@@ -75,6 +75,7 @@
 //                                      // the canvas's HTML, with the tess-<id> and tessph-<id>
 //                                      // classes when editor is true; null when aborted.
 //                                      // options are the editor's (data-tess-edit-options-value),
+//                                      // such as fonts and colors ([{ name, value, preview }]) for the fields,
 //                                      // element its element, for a kit that reads its page;
 //                                      // a link with data-tess-open opens in a new tab
 //                                      // panel is the key of the kit's panel that is open, or null
