@@ -62,7 +62,8 @@ import { accepted, ancestors, createDocument, createFromPalette, duplicate, find
 import { History } from "tess_edit/core/history"
 import { setTranslations, t } from "tess_edit/core/i18n"
 import { canEditField, canFill, isFree, parseLock } from "tess_edit/core/lock"
-import { getBlock, getKit, kits, inlinePart, inlineParts, paletteItems, paletteSources } from "tess_edit/core/registry"
+import { fieldsFor, getBlock, getKit, kits, inlinePart, inlineParts, paletteItems, paletteSources } from "tess_edit/core/registry"
+import { baseBreakpoint, breakpointsOf, resetAt, setValueAt } from "tess_edit/core/responsive"
 import { COMPILE_URL } from "tess_edit/export/compile"
 import { IMAGE_FIELD, fetchMedia, uploadMedia } from "tess_edit/core/media"
 import { Translations, keysIn, suggestKey, toTranslation, translationTag } from "tess_edit/core/translations"
@@ -821,6 +822,7 @@ export default class extends Controller {
       this.compact ? null : h("span", { class: "font-semibold text-gray-900 dark:text-gray-100 mr-3" }, t(this.kit.name)),
       toggle(this.mode, [["edit", "edit", t("Edit")], ["preview", "eye", this.kit.previewTitle ? t(this.kit.previewTitle) : t("Preview")]], (mode) => this.setMode(mode)),
       this.kit.devices?.length ? toggle(this.device, this.kit.devices.map((device) => [device.key, device.icon, t(device.title)]), (device) => this.setDevice(device)) : null,
+      this.breakpointNotice(),
       this.zoomControls(),
       this.translations.enabled ? this.translationLocaleMenu() : null,
       h("div", { class: "flex-1" }),
@@ -845,6 +847,19 @@ export default class extends Controller {
         t("Code")
       )
     ].filter(Boolean))
+  }
+
+  // At a breakpoint but the base, that a change is that breakpoint's and the
+  // narrower ones'
+  breakpointNotice() {
+    const breakpoint = this.breakpoint
+    if (!breakpoint || breakpoint === baseBreakpoint(this.kit)) return null
+    const title = breakpointsOf(this.kit).find((entry) => entry.key === breakpoint)?.title
+    return h(
+      "span",
+      { class: "ml-1 shrink-0 whitespace-nowrap rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
+      t("Layout changes apply to %{device} and narrower", { device: t(title) })
+    )
   }
 
   // Which language translations show in on the canvas
@@ -1004,7 +1019,15 @@ export default class extends Controller {
     this.renderCanvas()
   }
 
+  // The breakpoint the canvas shows, which Inspect edits: the device, in a
+  // kit with breakpoints; null in one without
+  get breakpoint() {
+    return breakpointsOf(this.kit).length ? this.device : null
+  }
+
   setDevice(device) {
+    if (device === this.device) return
+    this.stopEditing()
     this.device = device
     // A device without a width (desktop) fills the canvas area; one with a
     // width (mobile, 375px) shows a full-height frame in the middle of it.
@@ -1013,6 +1036,9 @@ export default class extends Controller {
     this.frameWrap.classList.toggle("shadow-sm", !!width)
     this.main.classList.toggle("px-4", !!width)
     this.renderTopBar()
+    // The canvas renders the device it's told, and Inspect shows its values
+    this.inspector.render()
+    this.renderCanvas()
     setTimeout(() => this.canvas.refresh(), 250)
   }
 
@@ -1024,7 +1050,7 @@ export default class extends Controller {
   async run(channel, render) {
     this.requests[channel]?.abort()
     const request = (this.requests[channel] = new AbortController())
-    const result = await render({ compileUrl: this.compileUrlValue, signal: request.signal, options: this.options, element: this.element })
+    const result = await render({ compileUrl: this.compileUrlValue, signal: request.signal, options: this.options, element: this.element, device: this.device })
     return request.signal.aborted ? null : result
   }
 
@@ -1127,10 +1153,36 @@ export default class extends Controller {
     if (parent) this.select(parent.id)
   }
 
+  // A responsive field's value at the breakpoint the canvas shows (its own,
+  // so typing on Phone doesn't join a change on Desktop); any other's as it is
   setValue(id, key, value, { coalesce = true } = {}) {
     if (!this.canEditField(id, key)) return
     if (this.editingId) this.stopEditing()
+    const breakpoint = this.responsiveBreakpoint(id, key)
+    if (breakpoint) {
+      this.commit((doc) => setValueAt(doc, id, key, breakpoint, value, this.kit), { coalesce: coalesce ? `${id}:${breakpoint}:${key}` : null, skipInspector: true })
+      return
+    }
     this.commit((doc) => setValue(doc, id, key, value), { coalesce: coalesce ? `${id}:${key}` : null, skipInspector: true })
+  }
+
+  // A responsive field's own value at the current breakpoint taken away, so
+  // it inherits again: an undo step of its own
+  resetValue(id, key) {
+    const breakpoint = this.responsiveBreakpoint(id, key)
+    if (!breakpoint || !this.canEditField(id, key)) return
+    if (this.editingId) this.stopEditing()
+    this.commit((doc) => resetAt(doc, id, key, breakpoint))
+  }
+
+  // The breakpoint a change to this field is for: the current one when the
+  // field is responsive and that isn't the base, else null (the field itself)
+  responsiveBreakpoint(id, key) {
+    const breakpoint = this.breakpoint
+    if (!breakpoint || breakpoint === baseBreakpoint(this.kit)) return null
+    const node = find(this.doc, id)?.node
+    const fields = fieldsFor(node && getBlock(node.type), this.kit).flatMap((group) => group.fields || [])
+    return fields.some((field) => field.key === key && field.responsive) ? breakpoint : null
   }
 
   duplicate(id) {

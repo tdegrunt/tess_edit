@@ -476,6 +476,48 @@ Loading a document into the editor of another kit fails with a message saying wh
 
 A kit can leave out `blocks`: with `blocks: false` it is its root alone, such as a text message with its fields in Inspect, and the editor has no Blocks and Layers panels. Its `canvas` and `outputs` hooks get the editor's `options` and `element` too, for a canvas that previews from your app (`/?kit=memo` in the demo), where a link with `data-tess-open` opens in a new tab instead of selecting; the canvas renders again when `data-tess-edit-variables-url-value` changes. A field's `hint` can be a function of its value, `` hint: (value, node) => `${value.length} / 160` ``, kept up to date as it's typed. Code fields color `html`, `xml`, `css` and `yaml`.
 
+### Breakpoints
+
+A kit can have `breakpoints` instead of `devices`: `[{ key, icon, title, width, max }]`, widest first. The first is the base. They become the top bar's devices, so a kit gives one of the two, not both. A device or breakpoint without a `width` fills the editor's room. The editor doesn't read `max`; it is for your renderer's media queries.
+
+```js
+registerKit({
+  …,
+  breakpoints: [
+    { key: "desktop", icon: "desktop", title: "Desktop" },
+    { key: "tablet", icon: "tablet", title: "Tablet", width: "768px", max: 1023 },
+    { key: "phone", icon: "mobile", title: "Phone", width: "375px", max: 767 }
+  ]
+})
+```
+
+A field with `responsive: true` then has a value per breakpoint. The base's stays where it always was; another breakpoint's is in the node's `responsive`, by breakpoint and field key:
+
+```json
+{ "type": "section", "attributes": { "padding": "80px 0px" },
+  "responsive": { "tablet": { "attributes.padding": "48px 0px" }, "phone": { "attributes.padding": "32px 0px" } } }
+```
+
+A value cascades from the base down: tablet takes desktop's unless it has its own, and phone takes tablet's. An override exists when its key does, so `""` and `false` are values; only a reset removes one. A kit or renderer that ignores `responsive` sees the base design.
+
+A kit can say where a field starts again, with `startsAt: { "<field key>": { "<breakpoint>": value } }`. At that breakpoint, unless the node has its own value there, the field has that value instead of the wider breakpoint's, and narrower breakpoints take it from there as usual. A site whose columns stack on a phone says so, so that Inspect shows what the phone shows:
+
+```js
+registerKit({ …, startsAt: { "attributes.columns": { phone: "1" }, "attributes.direction": { phone: "ltr" } } })
+```
+
+`valueAt` and `inheritedAt` apply it, so a renderer that uses them (or the same rule) agrees with Inspect.
+
+`core/responsive.js` has the helpers: `breakpointsOf(kit)`, `baseBreakpoint(kit)`, `valueAt(node, key, breakpoint, kit)`, `hasOverride(node, key, breakpoint)`, `inheritedAt(node, key, breakpoint, kit)` (the value without its own override), `setValueAt(doc, id, key, breakpoint, value, kit)` and `resetAt(doc, id, key, breakpoint)`. A toggle's values are `true` and `false` unless it gives `on` and `off`.
+
+In a kit with breakpoints `fieldsFor(block, kit)` adds a Visibility group with a Hidden field to every block but the kit's root and Content, and Hidden is responsive too, so a block can be shown on desktop and hidden on a phone.
+
+The canvas and the outputs are told the device the canvas shows, `canvas(doc, { device })` and `outputs(doc, { device })`, also for a kit with plain `devices`; the canvas is drawn again when it changes. What `outputs` stores must not depend on it: render every breakpoint (media queries), not the one on show.
+
+Inspect follows the canvas. At a breakpoint but the base, a change to a responsive field is that breakpoint's, and the top bar says it applies to it and narrower. A responsive field shows the value it has there; when that's its own, a blue dot sits by its label, with a reset back to the value it inherits.
+
+The demo's Site kit (`?kit=site`) has blocks and breakpoints; its Memo kit (`?kit=memo`) has breakpoints too.
+
 ## Development
 
 The dummy app in `test/dummy` serves a demo page, a note: the demo's own kit (`app/javascript/kits/note.js`), which takes in all of TessEdit's blocks and is what the tests edit.

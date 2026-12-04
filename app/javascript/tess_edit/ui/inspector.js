@@ -13,13 +13,20 @@
 // always shows. The element is never recreated, so the
 // host's Stimulus controllers in it keep their state: it and its group stay
 // in Inspect, hidden while another block is selected (see place in ui/dom.js).
+//
+// In a kit with breakpoints Inspect edits the one the canvas shows
+// (editor.breakpoint). At one but the base, a responsive field shows its
+// value there (core/responsive.js's valueAt); when that's its own, a dot by
+// its label and a reset back to the value it inherits. Its wrapper's
+// data-tess-responsive says which: "own" or "inherited".
 
 import { formatColor, parseColor } from "tess_edit/core/color"
 import { t } from "tess_edit/core/i18n"
 import { imageSource } from "tess_edit/core/media"
-import { fieldType, getBlock, label } from "tess_edit/core/registry"
+import { fieldType, fieldsFor, getBlock, label } from "tess_edit/core/registry"
 import { ALIGN, fontOptions } from "tess_edit/blocks/fields"
 import { find, getValue } from "tess_edit/core/document"
+import { breakpointsOf, hasOverride, inheritedAt, valueAt } from "tess_edit/core/responsive"
 import { translationCalls } from "tess_edit/core/translations"
 import { liquidScope } from "tess_edit/core/liquid"
 import { CELL, ROW, TABLE, addColumn, addRow, cellOf, columnCount, deleteColumn, deleteRow, position, rows, setColumn } from "tess_edit/core/table"
@@ -111,7 +118,7 @@ export class Inspector {
     )
 
     // A group shows when one of its fields applies (see shows below)
-    const groups = (definition.fields || []).filter((group) => group.fields.some((field) => this.shows(node, field))).map((group) => this.group(node, group))
+    const groups = fieldsFor(definition, this.editor.kit).filter((group) => group.fields.some((field) => this.shows(node, field))).map((group) => this.group(node, group))
     // A block in a table's cell, such as its Text, has the cell's table first
     const cell = ![CELL, ROW, TABLE].includes(node.type) && cellOf(doc, node.id)
     if (cell) groups.unshift(this.groupElement("table_cell:Table", { title: "Table" }, this.openGroups.get("table_cell:Table") ?? true, h("div", { class: "px-4 pb-4 space-y-3" }, this.table(cell))))
@@ -131,9 +138,9 @@ export class Inspector {
   showLiquidProblems() {
     const checker = this.editor.liquidChecker
     const node = find(this.editor.doc, this.problemNode)?.node
-    for (const [key, { element, control }] of this.problemHints || []) {
+    for (const [key, { element, control, field }] of this.problemHints || []) {
       const entry = node && checker?.field(node.id, key)
-      const current = entry && entry.text === String(getValue(node, key) ?? "") ? entry.problems : []
+      const current = entry && entry.text === String(this.valueOf(node, field) ?? "") ? entry.problems : []
       element.replaceChildren(...current.map((problem) => h("span", { class: "block" }, problem.message)))
       element.hidden = !current.length
       for (const input of control.matches("input, textarea") ? [control] : control.querySelectorAll("input, textarea")) {
@@ -188,13 +195,20 @@ export class Inspector {
   field(node, field) {
     if (field.type === "slot") return this.slot(field)
 
-    const value = getValue(node, field.key) ?? ""
-    const set = (next, options = {}) => this.editor.setValue(node.id, field.key, next, options)
+    const value = this.valueOf(node, field) ?? ""
+    const breakpoint = this.breakpointOf(node, field)
+    // Whether it's that breakpoint's own, shown as it's typed (Inspect isn't
+    // drawn again while typing)
+    const responsive = breakpoint ? this.responsive(node, field, breakpoint) : null
+    const set = (next, options = {}) => {
+      this.editor.setValue(node.id, field.key, next, options)
+      responsive?.update()
+    }
     // A fieldset disables every input and button of a locked field at once.
     const editable = this.editor.canEditField(node.id, field.key)
     // A toggle is its checkbox next to its label, which clicks it: checked is on
     const own = field.type === "toggle"
-      ? h("label", { class: "flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300" }, this.control(node, field, value, set), h("span", {}, t(field.label)))
+      ? h("label", { class: "flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300" }, this.control(node, field, value, set), h("span", {}, t(field.label), responsive?.dot))
       : this.control(node, field, value, set)
     const control = editable ? own : h("fieldset", { disabled: true, class: "opacity-60" }, own)
     const expand = field.type === "code" && editable
@@ -209,33 +223,91 @@ export class Inspector {
     const translate = input && editable
       ? h("button", { type: "button", title: t("Make translatable: keep the selected text, or all of it, as a translation"), class: "rounded px-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/40", html: icon("translate", "w-3.5 h-3.5"), onclick: () => this.makeTranslatable(input) })
       : null
-    const tools = expand || variables || translate ? h("span", { class: "absolute right-0 top-0 flex items-center gap-0.5" }, expand, variables, translate) : null
+    const reset = editable ? responsive?.reset : null
+    const tools = expand || variables || translate || reset ? h("span", { class: "absolute right-0 top-0 flex items-center gap-0.5" }, reset, expand, variables, translate) : null
     // A hint can be a function of the value, kept up to date as it's typed: hint(value, node)
     const hint = field.hint ? h("span", { class: "mt-1 block text-[11px] leading-snug text-gray-500 dark:text-gray-400" }) : null
     const showHint = () => {
       const current = find(this.editor.doc, node.id)?.node || node
-      hint.textContent = typeof field.hint === "function" ? field.hint(getValue(current, field.key) ?? "", current) : t(field.hint)
+      hint.textContent = typeof field.hint === "function" ? field.hint(this.valueOf(current, field) ?? "", current) : t(field.hint)
     }
     if (hint) showHint()
     const problems = field.liquid ? h("span", { class: "tess-liquid-problems mt-1 block text-[11px] leading-snug text-red-600 dark:text-red-400", hidden: true, role: "alert" }) : null
-    if (problems) this.problemHints.set(field.key, { element: problems, control })
+    if (problems) this.problemHints.set(field.key, { element: problems, control, field })
     // A div, not a label: a label would forward clicks to the first button or color picker inside it.
-    return h(
+    const wrapper = h(
       "div",
       { class: "relative block", oninput: typeof field.hint === "function" ? showHint : null },
-      field.type === "toggle" ? null : h("span", { class: "mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" }, t(field.label)),
+      field.type === "toggle" ? null : h("span", { class: "mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" }, t(field.label), responsive?.dot),
       tools,
       control,
       input ? this.translationHint(input) : null,
       problems,
       hint
     )
+    if (responsive) {
+      responsive.wrapper = wrapper
+      responsive.update()
+    }
+    return wrapper
+  }
+
+  // The breakpoint a responsive field is edited at, when it's not the base
+  breakpointOf(node, field) {
+    return field.responsive ? this.editor.responsiveBreakpoint(node.id, field.key) : null
+  }
+
+  // A field's value, a responsive one's at the breakpoint the canvas shows
+  valueOf(node, field) {
+    const breakpoint = this.breakpointOf(node, field)
+    return breakpoint ? valueAt(node, field.key, breakpoint, this.editor.kit) : getValue(node, field.key)
+  }
+
+  // A responsive field's dot and reset at a breakpoint, and update() to show
+  // whether its value there is its own
+  responsive(node, field, breakpoint) {
+    const { kit } = this.editor
+    const title = breakpointsOf(kit).find((entry) => entry.key === breakpoint)?.title || breakpoint
+    const dot = h("span", { class: "ml-1.5 h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400 align-middle", title: t("Set for %{device}", { device: t(title) }) })
+    const reset = h("button", {
+      type: "button",
+      class: "w-5 h-5 items-center justify-center rounded text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100",
+      html: icon("undo", "w-3.5 h-3.5"),
+      onclick: () => this.editor.resetValue(node.id, field.key)
+    })
+    const state = {
+      dot,
+      reset,
+      wrapper: null,
+      update: () => {
+        const current = find(this.editor.doc, node.id)?.node || node
+        const own = hasOverride(current, field.key, breakpoint)
+        state.wrapper?.setAttribute("data-tess-responsive", own ? "own" : "inherited")
+        // Shown or not by their display, which no class of theirs sets
+        dot.style.display = own ? "inline-block" : "none"
+        reset.style.display = own ? "flex" : "none"
+        reset.title = t("Back to %{value}", { value: this.shown(field, inheritedAt(current, field.key, breakpoint, kit)) })
+        reset.setAttribute("aria-label", reset.title)
+      }
+    }
+    return state
+  }
+
+  // A value as its field shows it: a toggle's On or Off, an option's label
+  shown(field, value) {
+    if (field.type === "toggle") return t(value === (field.on ?? true) ? "On" : "Off")
+    if (["segmented", "select"].includes(field.type)) {
+      const options = typeof field.options === "function" ? field.options(this.editor) : field.options || []
+      const option = options.find((entry) => (typeof entry === "string" ? entry : entry.value) === (value ?? ""))
+      if (option !== undefined) return typeof option === "string" ? option || t("Default") : t(option.label)
+    }
+    return value || t("none")
   }
 
   control(node, field, value, set) {
     // A host's own (registerFieldType in core/registry.js)
     const custom = fieldType(field.type)
-    if (custom) return custom(node, field, getValue(node, field.key), set, this.editor)
+    if (custom) return custom(node, field, this.valueOf(node, field), set, this.editor)
 
     switch (field.type) {
       case "textarea":
@@ -298,14 +370,17 @@ export class Inspector {
           )
         )
 
-      // Only its checkbox: field() puts it next to its label
-      case "toggle":
+      // Only its checkbox: field() puts it next to its label. On and off
+      // are true and false unless the field gives its own.
+      case "toggle": {
+        const { on = true, off = false } = field
         return h("input", {
           type: "checkbox",
           class: "h-4 w-4 shrink-0 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-blue-600 dark:text-blue-400",
-          checked: value === field.on,
-          onchange: (event) => set(event.target.checked ? field.on : field.off)
+          checked: value === on,
+          onchange: (event) => set(event.target.checked ? on : off)
         })
+      }
 
       case "spacing":
         return this.spacing(value, set)
@@ -490,7 +565,7 @@ export class Inspector {
       dialog.remove()
       this.render()
     }
-    const input = codeInput({ value: getValue(node, field.key) ?? "", language: field.language, oninput: (next) => this.editor.setValue(node.id, field.key, next), class: "h-full min-h-0 resize-none" })
+    const input = codeInput({ value: this.valueOf(node, field) ?? "", language: field.language, oninput: (next) => this.editor.setValue(node.id, field.key, next), class: "h-full min-h-0 resize-none" })
     input.classList.add("flex-1", "min-h-0")
     const dialog = h(
       "div",
