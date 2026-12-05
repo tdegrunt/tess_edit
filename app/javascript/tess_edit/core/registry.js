@@ -107,6 +107,18 @@
 //                                      // one is open (panel) and drawn again when that changes;
 //                                      // a panel that changes what it shows calls
 //                                      // editor.renderCanvas(). label is translated (t)
+//                                      // drop: { types, over, onDrop } takes what is dragged from the
+//                                      // panel onto the canvas, by its dataTransfer types:
+//                                      //   drop: { types: ["application/x-my-file+image"],
+//                                      //     over: (types, { node, editor }) => ({ replace: node.id }) or ({ insert: "image" }) or null,
+//                                      //     onDrop: (dataTransfer, { node, replace, parentId, index, at, editor }) =>
+//                                      //       ({ values: { "attributes.src": url } }) or ({ insert: createNode("image", …) }) or null }
+//                                      // over says while it's dragged (when only the types can be read)
+//                                      // what letting go there would do: change the block it's over
+//                                      // (replace, an id), or insert a block of a type where a Blocks
+//                                      // tile would go, with the same indicator. onDrop reads the data
+//                                      // and gives the change (or a promise of it): values set on the
+//                                      // block it replaces, or the node to insert; one undo step either way
 //     notes: { html: "…" },            // optional: what each output is, in the Code dialog
 //     errors: "The note could not be rendered"  // shown before the reasons
 //   })

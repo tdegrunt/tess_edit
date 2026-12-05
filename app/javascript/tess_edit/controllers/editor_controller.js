@@ -1307,6 +1307,47 @@ export default class extends Controller {
     }
   }
 
+  // The drop hook of a kit's panel that takes what's dragged (by its
+  // dataTransfer types), if one does (see core/registry.js, a panel's drop)
+  dropHook(dataTransfer) {
+    const types = [...(dataTransfer?.types || [])]
+    return this.kitPanels.map((panel) => panel.drop).find((drop) => drop?.types?.some((type) => types.includes(type))) || null
+  }
+
+  // Something from a kit's panel let go on the canvas at a target (ui/canvas.js's
+  // panelTarget): the hook's onDrop says what it does, { values } set on the
+  // block it replaces or { insert: node } put there, as one undo step. The
+  // data is read while dropping; what onDrop returns may be a promise.
+  async dropFromPanel(hook, dataTransfer, target) {
+    const node = target.replace ? find(this.doc, target.replace)?.node : null
+    let result
+    try {
+      result = await hook.onDrop(dataTransfer, { node, replace: target.replace || null, parentId: target.parentId ?? null, index: target.index ?? null, at: target.at || null, editor: this })
+    } catch (error) {
+      this.flash(error.message)
+      return
+    }
+    if (!result) return
+    if (target.replace && result.values) {
+      this.place(target.replace, result.values)
+      this.select(target.replace)
+    } else if (!target.replace && result.insert) {
+      this.insertNode(result.insert, { parentId: target.parentId, index: target.index, at: target.at })
+    }
+  }
+
+  // Puts a new block in a parent at an index (in a free layout at `at`, { x, y })
+  // as one undo step and selects it; null when it can't go there (a lock, the
+  // blocks allowed, or a block in it that doesn't fit)
+  insertNode(node, { parentId = this.doc.id, index = null, at = null } = {}) {
+    const parent = find(this.doc, parentId)?.node
+    if (!parent || !node?.type || !this.canInsert(parentId, node.type) || misfit(node, accepted(this.doc, parentId, { moving: true }))) return null
+    placed(node, at)
+    this.commit((doc) => insert(doc, parentId, index ?? parent.children.length, node))
+    this.select(node.id)
+    return node
+  }
+
   // Sets several values of a block as one undo step, such as its x and y
   // when it is dragged in a free layout; a run of them on the same block
   // (arrow-key nudges) as one, with `coalesce`

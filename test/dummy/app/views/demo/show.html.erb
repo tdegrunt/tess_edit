@@ -21,6 +21,7 @@
       ?slots=1 puts the page's own sender fields in the root's Inspect (app/javascript/slots.js).
       ?details=1 gives the Note's Details panel the page's own field (a slot), beside Inspect;
       ?details=open opens it at first. Without it the editor has no Details panel.
+      ?files=1 adds a Files panel whose files are dragged onto the canvas (a kit panel's drop hook, kits/note.js).
       ?blocks=text,image only offers those blocks.
       ?locale=nl shows the editor in Dutch (tess_edit_translations). %>
   <% locked = params[:lock].present? %>

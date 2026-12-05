@@ -144,6 +144,47 @@ function starter() {
 }
 
 // The Outline panel: the note's blocks counted, again on every change
+// ?files=1: a panel of the host's files, dragged onto the canvas (its drop
+// hook): an image onto an Image block replaces its image, elsewhere makes an
+// Image block; a document makes a Button that links it
+const FILES = [
+  { name: "Logo", kind: "image", url: "https://placehold.co/300x100/dbeafe/1e3a8a.png?text=Logo" },
+  { name: "Price list.pdf", kind: "document", url: "/files/price-list.pdf" }
+]
+const fileType = (kind) => `application/x-demo-file+${kind === "image" ? "image" : "document"}`
+
+function filesPanel(element) {
+  element.append(
+    ...FILES.map((file) => {
+      const row = document.createElement("div")
+      row.draggable = true
+      row.textContent = file.name
+      row.dataset.demoFile = file.name
+      row.className = "m-2 cursor-grab rounded-md border border-gray-200 px-2 py-1.5 text-[13px]"
+      row.addEventListener("dragstart", (event) => {
+        event.dataTransfer.effectAllowed = "copy"
+        event.dataTransfer.setData(fileType(file.kind), JSON.stringify(file))
+      })
+      return row
+    })
+  )
+}
+
+const filesDrop = {
+  types: [fileType("image"), fileType("document")],
+  over: (types, { node }) => {
+    if (!types.includes(fileType("image"))) return { insert: "button" }
+    return node.type === "image" ? { replace: node.id } : { insert: "image" }
+  },
+  onDrop: (dataTransfer, { replace }) => {
+    const type = filesDrop.types.find((each) => dataTransfer.types.includes(each))
+    const file = JSON.parse(dataTransfer.getData(type))
+    if (replace) return { values: { "attributes.src": file.url, "attributes.alt": file.name } }
+    if (file.kind === "image") return { insert: createNode("image", { attributes: { src: file.url, alt: file.name } }) }
+    return { insert: createNode("button", { attributes: { href: file.url }, data: { content: file.name } }) }
+  }
+}
+
 function outlinePanel(element, editor) {
   const count = (node) => (node.children || []).reduce((sum, child) => sum + 1 + count(child), 0)
   const show = () => (element.textContent = `${count(editor.doc)} blocks`)
@@ -163,6 +204,7 @@ registerKit({
   // them, beside Inspect, open at first when the page says so
   panels: [
     { key: "outline", label: "Outline", render: outlinePanel },
+    { key: "files", label: "Files", visible: () => new URLSearchParams(window.location.search).has("files"), render: filesPanel, drop: filesDrop },
     {
       key: "details",
       label: "Details",

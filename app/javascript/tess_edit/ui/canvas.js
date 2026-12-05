@@ -587,6 +587,8 @@ export class Canvas {
 
   onDragOver(event) {
     if (isFileDrag(event, this.editor)) return this.onFileDragOver(event)
+    const hook = !this.editor.drag && this.editor.dropHook(event.dataTransfer)
+    if (hook) return this.onPanelDragOver(event, hook)
     const drag = this.editor.drag
     if (!drag) return
     const target = this.free.dropTarget(event.clientX, event.clientY, drag) || this.dropTarget(event.clientX, event.clientY, drag)
@@ -601,6 +603,8 @@ export class Canvas {
 
   onDrop(event) {
     if (isFileDrag(event, this.editor)) return this.onFileDrop(event)
+    const hook = !this.editor.drag && this.editor.dropHook(event.dataTransfer)
+    if (hook) return this.onPanelDrop(event, hook)
     const drag = this.editor.drag
     if (!drag) return
     event.preventDefault()
@@ -608,6 +612,39 @@ export class Canvas {
     this.hideIndicator()
     if (target) this.editor.drop(drag, target.parentId, target.index, target.at)
     this.editor.endDrag()
+  }
+
+  // Something dragged from a kit's panel that its drop hook takes (see
+  // core/registry.js, a panel's drop): where its over() says it would go,
+  // shown as a Blocks drag is, the block it replaces filled
+  panelTarget(event, hook) {
+    const doc = this.editor.doc
+    const hit = this.hit(event.target)
+    const node = (hit && !hit.placeholder && find(doc, hit.id)?.node) || doc
+    const answer = hook.over?.([...(event.dataTransfer?.types || [])], { node, editor: this.editor })
+    if (answer?.replace && find(doc, answer.replace)) {
+      const rect = this.rectOf(answer.replace)
+      return rect ? { replace: answer.replace, fill: rect } : null
+    }
+    if (!answer?.insert) return null
+    const drag = { kind: "new", type: answer.insert }
+    return this.free.dropTarget(event.clientX, event.clientY, drag) || this.dropTarget(event.clientX, event.clientY, drag)
+  }
+
+  onPanelDragOver(event, hook) {
+    const target = this.panelTarget(event, hook)
+    if (!target) return this.hideIndicator()
+    event.preventDefault()
+    event.dataTransfer.dropEffect = "copy"
+    this.showIndicator(target)
+  }
+
+  onPanelDrop(event, hook) {
+    const target = this.panelTarget(event, hook)
+    this.hideIndicator()
+    if (!target) return
+    event.preventDefault()
+    this.editor.dropFromPanel(hook, event.dataTransfer, target)
   }
 
   // An image file dragged from the desktop onto a block with an image field
