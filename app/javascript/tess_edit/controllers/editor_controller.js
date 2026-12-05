@@ -1320,6 +1320,7 @@ export default class extends Controller {
   // data is read while dropping; what onDrop returns may be a promise.
   async dropFromPanel(hook, dataTransfer, target) {
     const node = target.replace ? find(this.doc, target.replace)?.node : null
+    const before = JSON.stringify(this.doc)
     let result
     try {
       result = await hook.onDrop(dataTransfer, { node, replace: target.replace || null, parentId: target.parentId ?? null, index: target.index ?? null, at: target.at || null, editor: this })
@@ -1327,8 +1328,11 @@ export default class extends Controller {
       this.flash(error.message)
       return
     }
-    if (!result) return
+    // A promise that settles after the document changed doesn't apply: where
+    // it was dropped may no longer be there
+    if (!result || JSON.stringify(this.doc) !== before) return
     if (target.replace && result.values) {
+      if (!find(this.doc, target.replace)) return
       this.place(target.replace, result.values)
       this.select(target.replace)
     } else if (!target.replace && result.insert) {

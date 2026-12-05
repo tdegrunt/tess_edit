@@ -485,15 +485,15 @@ panels: [{
 
 An arrangement stored for the kit (where tabs were dragged, remembered per kit, not per editor) that doesn't have a panel yet, or that was stored by an editor without it, gets it on its side, or in the other pane when that side has none, so it never makes a pane of its own. The demo's Note kit has a Details panel at `/?details=1` (`/?details=open` opens it).
 
-A panel can change the document through the editor it's given, as Inspect does, each change one undo step:
+A panel can change the document through the editor it's given, as Inspect does, each change an undo step:
 
 - `editor.doc` is the document and `editor.selectedId` the selected block's id; `find(editor.doc, id).node` is a block and `fieldsFor(getBlock(node.type), editor.kit)` its Inspect fields in groups (`{ title, fields }`), such as a field with `type: "image"` or the key `attributes.href`, all imported from `tess_edit`; `getValue(node, key)` reads one.
 - `editor.select(id)` selects a block.
-- `editor.setValue(id, key, value)` sets a field, as typing in it does (at the breakpoint shown, for a responsive field); `editor.place(id, { key: value, … })` sets several at once.
+- `editor.setValue(id, key, value)` sets a field, as typing in it does (at the breakpoint shown, for a responsive field; quick changes to the same field are one undo step, as typing is, unless `{ coalesce: false }` is passed as a fourth argument); `editor.place(id, { key: value, … })` sets several at once.
 - `editor.insertNode(node, { parentId, index })` puts a new block (made with `createNode`) in a block, at the end without an index, and selects it; it returns null where it can't go (a lock, the blocks allowed, a block in it that doesn't fit).
 - `editor.element` sends `tess-edit:change` after every change.
 
-What is dragged from a panel can be dropped onto the canvas with the panel's `drop`, which takes it by the types the panel puts on the drag's `dataTransfer`. While it's dragged only those types can be read, so `over` says from them what letting go on a block would do: change that block (`{ replace: id }`, the block filled as it is when a file is dragged onto it), or insert a block of a type (`{ insert: "image" }`) where a Blocks tile of it would go, with the same line; null refuses it there. When it's let go, `onDrop` reads the data and gives the change: `{ values }` set on the block it replaces, or `{ insert: node }`, the node to insert there, either one undo step (or a promise of it; null does nothing).
+What is dragged from a panel can be dropped onto the canvas with the panel's `drop`, which takes it by the types the panel puts on the drag's `dataTransfer`. While it's dragged only those types can be read, so `over` says from them what letting go on a block would do: change that block (`{ replace: id }`, the block filled as it is when a file is dragged onto it), or insert a block of a type (`{ insert: "image" }`) where a Blocks tile of it would go, with the same line; null refuses it there. When it's let go, `onDrop` reads the data and gives the change: `{ values }` set on the block it replaces, or `{ insert: node }`, the node to insert there, either one undo step (or a promise of it; null does nothing, and so does a promise that settles after the document changed). `over` runs on every dragover, so it should be quick.
 
 ```js
 panels: [{

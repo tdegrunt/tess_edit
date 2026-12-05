@@ -143,7 +143,6 @@ function starter() {
   return doc
 }
 
-// The Outline panel: the note's blocks counted, again on every change
 // ?files=1: a panel of the host's files, dragged onto the canvas (its drop
 // hook): an image onto an Image block replaces its image, elsewhere makes an
 // Image block; a document makes a Button that links it
@@ -185,6 +184,7 @@ const filesDrop = {
   }
 }
 
+// The Outline panel: the note's blocks counted, again on every change
 function outlinePanel(element, editor) {
   const count = (node) => (node.children || []).reduce((sum, child) => sum + 1 + count(child), 0)
   const show = () => (element.textContent = `${count(editor.doc)} blocks`)
