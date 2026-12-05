@@ -19,6 +19,8 @@
       ?kit=site designs a web page, a kit with breakpoints (app/javascript/kits/site.js).
       ?snippets=1 offers snippets to insert as a copy (app/javascript/snippets.js, SnippetsController).
       ?slots=1 puts the page's own sender fields in the root's Inspect (app/javascript/slots.js).
+      ?details=1 gives the Note's Details panel the page's own field (a slot), beside Inspect;
+      ?details=open opens it at first. Without it the editor has no Details panel.
       ?blocks=text,image only offers those blocks.
       ?locale=nl shows the editor in Dutch (tess_edit_translations). %>
   <% locked = params[:lock].present? %>
@@ -44,6 +46,11 @@
       <div class="space-y-2" data-tess-edit-target="slot" data-tess-edit-slot="sender" hidden>
         <%= select_tag :sender_team, options_for_select([["Sales", "sales"], ["Support", "support"]]), class: "w-full rounded-md border border-gray-300 px-2 py-1 text-[13px]", "aria-label": "Team" %>
         <%= text_field_tag :sender_name, nil, class: "w-full rounded-md border border-gray-300 px-2 py-1 text-[13px]", placeholder: "Name", "aria-label": "Name" %>
+      </div>
+    <% end %>
+    <% if params[:details].present? %>
+      <div class="p-4" data-tess-edit-target="slot" data-tess-edit-slot="details" <%= "data-open" if params[:details] == "open" %> hidden>
+        <%= text_field_tag :reference, nil, class: "w-full rounded-md border border-gray-300 px-2 py-1 text-[13px]", placeholder: "Reference", "aria-label": "Reference" %>
       </div>
     <% end %>
   </div>

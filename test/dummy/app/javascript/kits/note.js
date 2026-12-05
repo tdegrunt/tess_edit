@@ -159,7 +159,23 @@ registerKit({
   previewTitle: "Preview the note",
   // A panel of its own: how many blocks the note has, kept up to date; the
   // canvas marks its body while it is open
-  panels: [{ key: "outline", label: "Outline", render: outlinePanel }],
+  // and the page's own fields (a slot), only in an editor whose page gives
+  // them, beside Inspect, open at first when the page says so
+  panels: [
+    { key: "outline", label: "Outline", render: outlinePanel },
+    {
+      key: "details",
+      label: "Details",
+      side: "right",
+      visible: (editor) => Boolean(editor.slot("details")),
+      open: (editor) => "open" in editor.slot("details").dataset,
+      render: (element, editor) => {
+        const slot = editor.slot("details")
+        element.append(slot)
+        slot.hidden = false
+      }
+    }
+  ],
   canvas: async (doc, { editor, panel }) => {
     const errors = problems(doc)
     const html = errors.length ? null : toNoteHtml(doc, { editor })

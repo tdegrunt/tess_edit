@@ -92,8 +92,16 @@
 //                                      // message, has no Blocks and Layers panels
 //     panels: [{ key: "test", label: "Test", render: (element, editor) => {} }],
 //                                      // optional: panels of the kit's own, a tab each after
-//                                      // Layers (and Inspect, when it is a tab). render fills its
-//                                      // element once, when the editor is built; editor is the
+//                                      // Layers (and Inspect, when it is a tab), each with,
+//                                      // optionally, visible: (editor) => false to leave it out
+//                                      // of an editor (decided once, when it's built, e.g. by
+//                                      // editor.slot(name)), side: "right" to be beside Inspect
+//                                      // when the panels are split (else left, with Layers), and
+//                                      // open: (editor) => true to be the tab open at first.
+//                                      // A stored arrangement without it puts it there too,
+//                                      // or in the other pane when that side has none.
+//                                      // render fills its element once, when the editor is
+//                                      // built; editor is the
 //                                      // editor (its doc, select, renderCanvas, and its element,
 //                                      // which sends tess-edit:change). The canvas is told which
 //                                      // one is open (panel) and drawn again when that changes;

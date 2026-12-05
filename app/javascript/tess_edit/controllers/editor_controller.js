@@ -463,8 +463,9 @@ export default class extends Controller {
   build() {
     this.blocksElement = h("div", { class: "flex-1 overflow-y-auto pb-4" })
     this.treeElement = h("div", { class: "flex-1 overflow-y-auto" })
-    // The kit's own panels (registerKit's panels), a tab each after Inspect
-    this.kitPanels = (this.hasBlocks ? this.kit.panels || [] : []).map((panel) => ({ ...panel, element: h("div", { class: "hidden flex-1 overflow-y-auto min-h-0", dataset: { tessEditPanel: panel.key } }) }))
+    // The kit's own panels (registerKit's panels), a tab each after Inspect;
+    // those this editor has (visible), decided once
+    this.kitPanels = (this.hasBlocks ? this.kit.panels || [] : []).filter((panel) => !panel.visible || panel.visible(this)).map((panel) => ({ ...panel, element: h("div", { class: "hidden flex-1 overflow-y-auto min-h-0", dataset: { tessEditPanel: panel.key } }) }))
     this.inspectorElement = h("div", { class: "flex flex-1 flex-col min-h-0", dataset: { tessEditPanel: "inspect" } })
     // Each tab is a panel, in the pane on either side of the canvas it was put in
     this.tabs = this.hasBlocks
@@ -476,6 +477,9 @@ export default class extends Controller {
         ]
       : []
     this.arrangement = this.storedArrangement() || this.preset([this.storedPanels(), this.panelsValue].find((value) => PANELS.includes(value)) || "split")
+    // A kit's panel that asks to (open) is the tab open at first, in whichever pane shows it
+    const opened = this.kitPanels.find((panel) => panel.open?.(this))
+    if (opened) this.openTabs = { left: opened.key, right: opened.key, sheet: opened.key }
     this.panes = Object.fromEntries(SIDES.map((side) => [side, { side, element: h("aside", { dataset: { tessEditPane: side } }), strip: this.tabStrip(side) }]))
     this.inspectPanel = h("aside")
     this.sheetClose = h("button", { type: "button", title: t("Hide panels"), class: `${TOOL} ml-auto self-center`, html: icon("close"), onclick: () => this.setSheetOpen(false) })
@@ -577,16 +581,25 @@ export default class extends Controller {
   }
 
   // The tabs in the panes a preset puts them in: all on one side, or split
-  // with Inspect on the right
+  // with Inspect on the right, and a kit's panel on its side (left unless
+  // its side is "right")
   preset(panels) {
     const keys = this.tabs.map((tab) => tab.key)
     if (panels === "left") return { left: keys, right: [] }
     if (panels === "right") return { left: [], right: keys }
-    return { left: keys.filter((key) => key !== "inspect"), right: keys.filter((key) => key === "inspect") }
+    return { left: keys.filter((key) => this.splitSide(key) === "left"), right: keys.filter((key) => this.splitSide(key) === "right") }
+  }
+
+  // The side a tab is on when the panels are split
+  splitSide(key) {
+    if (key === "inspect") return "right"
+    return this.kitPanels.find((panel) => panel.key === key)?.side === "right" ? "right" : "left"
   }
 
   // Where the tabs were put last, with tabs it doesn't know of yet (a kit's
-  // new panel) where the split preset puts them
+  // new panel, or one another editor of the kit doesn't have) where the split
+  // preset puts them, or in the other pane when that side has none: never a
+  // pane of its own
   storedArrangement() {
     if (!this.hasBlocks) return null
     let stored
@@ -599,10 +612,11 @@ export default class extends Controller {
     const keys = this.tabs.map((tab) => tab.key)
     const arrangement = Object.fromEntries(SIDES.map((side) => [side, [...new Set(stored[side])].filter((key) => keys.includes(key))]))
     arrangement.right = arrangement.right.filter((key) => !arrangement.left.includes(key))
-    const split = this.preset("split")
     for (const key of keys) {
       if (arrangement.left.includes(key) || arrangement.right.includes(key)) continue
-      arrangement[split.left.includes(key) ? "left" : "right"].push(key)
+      const side = this.splitSide(key)
+      const other = side === "left" ? "right" : "left"
+      arrangement[arrangement[side].length || !arrangement[other].length ? side : other].push(key)
     }
     return arrangement
   }

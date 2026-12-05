@@ -230,3 +230,14 @@ test("a block of the note's own in a table cell goes through its cellBlock", () 
   assert.match(html, /<td[^>]*><div style="margin:8px 0;[^"]*"><strong>A card<\/strong>/)
   assert.match(html, /<div style="padding:10px 25px"><a href="#" style="display:inline-block;[^"]*">Buy<\/a><\/div>/, "TessEdit's own button, rendered by the table")
 })
+
+test("a kit's panels keep their options: in which editors, on which side, open at first", () => {
+  const details = getKit("note").panels.find((panel) => panel.key === "details")
+  assert.equal(details.side, "right")
+  assert.equal(details.visible({ slot: () => null }), false)
+  const slot = { dataset: { open: "" } }
+  assert.equal(details.visible({ slot: () => slot }), true)
+  assert.equal(details.open({ slot: () => slot }), true)
+  assert.equal(details.open({ slot: () => ({ dataset: {} }) }), false)
+  assert.equal(getKit("note").panels.find((panel) => panel.key === "outline").visible, undefined)
+})

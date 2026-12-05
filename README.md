@@ -472,6 +472,19 @@ registerKit({
 
 `render` fills the panel's element once, when the editor is built; `editor` is the editor, with its `doc`, `select(id)`, `renderCanvas()` and its `element`, which sends `tess-edit:change`. The canvas is drawn again when the open panel changes, so it can show what the panel is about; a panel that changes what it shows calls `editor.renderCanvas()`. A panel dragged to the other pane moves its element, so Stimulus controllers in it disconnect and connect again: the same controller, so state kept in `initialize` survives it. The demo's Note kit has an Outline panel.
 
+A panel can be in some of the kit's editors only, such as one showing the page's own form fields (a slot) where the page gives them, with `visible`; `side: "right"` puts it beside Inspect when the panels are split (otherwise it's on the left, after Layers); and `open` makes it the tab open at first, such as when its fields have an error:
+
+```js
+panels: [{
+  key: "details", label: "Details", side: "right",
+  visible: (editor) => Boolean(editor.slot("details")),   // decided once, when the editor is built
+  open: (editor) => "open" in editor.slot("details").dataset,
+  render: (element, editor) => { const slot = editor.slot("details"); element.append(slot); slot.hidden = false }
+}]
+```
+
+An arrangement stored for the kit (where tabs were dragged, remembered per kit, not per editor) that doesn't have a panel yet, or that was stored by an editor without it, gets it on its side, or in the other pane when that side has none, so it never makes a pane of its own. The demo's Note kit has a Details panel at `/?details=1` (`/?details=open` opens it).
+
 Loading a document into the editor of another kit fails with a message saying which editor it is for.
 
 A kit can leave out `blocks`: with `blocks: false` it is its root alone, such as a text message with its fields in Inspect, and the editor has no Blocks and Layers panels. Its `canvas` and `outputs` hooks get the editor's `options` and `element` too, for a canvas that previews from your app (`/?kit=memo` in the demo), where a link with `data-tess-open` opens in a new tab instead of selecting; the canvas renders again when `data-tess-edit-variables-url-value` changes. A field's `hint` can be a function of its value, `` hint: (value, node) => `${value.length} / 160` ``, kept up to date as it's typed. Code fields color `html`, `xml`, `css` and `yaml`.

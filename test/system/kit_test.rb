@@ -42,6 +42,33 @@ class KitTest < ApplicationSystemTestCase
     within_canvas { assert_no_selector "body[data-panel]" }
   end
 
+  test "a kit's panel can be only in some editors, beside Inspect, and open at first" do
+    within(".tess-edit") { assert_no_selector "[role='tab']", text: "Details" }
+
+    visit "/?details=1"
+    within_canvas { assert_text "Thanks for your order" }
+    within("[data-tess-edit-pane='left']") { assert_equal %w[Blocks Layers Outline], all("[role='tab']").map(&:text) }
+    within("[data-tess-edit-pane='right']") do
+      assert_equal %w[Inspect Details], all("[role='tab']").map(&:text)
+      assert_selector "[role='tab'][aria-selected='true']", text: "Inspect"
+    end
+
+    visit "/?details=open"
+    within_canvas { assert_text "Thanks for your order" }
+    within("[data-tess-edit-pane='right']") { assert_selector "[role='tab'][aria-selected='true']", text: "Details" }
+    assert_field "reference"
+  end
+
+  test "a panel another editor of the kit doesn't have, from an arrangement stored there, goes where the tabs are, never alone" do
+    find("[title='All panels on the left']").click
+    assert_selector ".tess-edit aside", count: 1
+
+    visit "/?details=1"
+    within_canvas { assert_text "Thanks for your order" }
+    assert_selector ".tess-edit aside", count: 1
+    within("[data-tess-edit-pane='left']") { assert_equal %w[Blocks Layers Inspect Outline Details], all("[role='tab']").map(&:text) }
+  end
+
   test "it offers TessEdit's blocks it took in, and its own" do
     within(".tess-edit") do
       ["2 columns", "Column", "Text", "Image", "Button", "Divider", "Spacer", "HTML", "Content", "Table", "Loop", "Card"].each do |tile|
