@@ -44,6 +44,7 @@ en:
       at_least: "At least"
       at_most: "At most"
       auto: "Auto"
+      back: "Back"
       back_to_100_0: "Back to 100% (⌘0)"
       back_to_value: "Back to %{value}"
       background: "Background"

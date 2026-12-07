@@ -44,6 +44,7 @@ nl:
       at_least: "Minstens"
       at_most: "Hoogstens"
       auto: "Automatisch"
+      back: "Terug"
       back_to_100_0: "Terug naar 100% (⌘0)"
       back_to_value: "Terug naar %{value}"
       background: "Achtergrond"
